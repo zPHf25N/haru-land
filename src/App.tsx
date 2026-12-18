@@ -3,7 +3,7 @@ import { createWorld, type World } from './engine/world.js';
 import { createDirector, reduced, type Director } from './engine/director.js';
 import { renderIcons } from './engine/icons.js';
 import { pixelSvg, icon } from './engine/pixel.js';
-import { configured, supabase, authMessage, updateProfile, villageView, type Diary, type Profile, type VillageView } from './lib/api';
+import { configured, supabase, authMessage, updateProfile, villageView, today, type Diary, type Profile, type VillageView } from './lib/api';
 import { useHaru, streak } from './lib/useHaru';
 import Writing from './components/Writing';
 import { ACT, iga } from './components/labels';
@@ -54,7 +54,7 @@ export default function App() {
   const [timeName, setTimeName] = useState('day');
   const [prefs, setPrefs] = useState(() => load(PREFS, { px: '3.5', cam: 'hybrid', time: 'day', bodyfont: 'gowun' }));
   const [wp, setWp] = useState(() => load(WPREFS, { dim: 60, op: 95, calm: true }));
-  const [writing, setWriting] = useState<{ diary: Diary | null; key: number } | null>(null);
+  const [writing, setWriting] = useState<{ diary: Diary | null; date?: string; key: number } | null>(null);
 
   /* ── toast queue ── */
   const [toastText, setToastText] = useState(''); const [toastOn, setToastOn] = useState(false);
@@ -190,11 +190,11 @@ export default function App() {
     setTimeout(() => setCardIn(true), reduced ? 0 : 450);
     await done;
   }
-  async function openWriting(diary: Diary | null = null) {
+  async function openWriting(diary: Diary | null = null, date?: string) {
     if (screenRef.current !== 'village' || busy.current) return;
     busy.current = true; setMenu(null); setCard(null); setPeek(null);
     setScreen('to-writing'); await dir.current!.openWriting(() => wp.calm);
-    setWriting({ diary, key: Date.now() }); busy.current = false; setScreen('writing');
+    setWriting({ diary, date, key: Date.now() }); busy.current = false; setScreen('writing');
   }
   async function closeWriting(saved: boolean, message?: string) {
     if (screenRef.current !== 'writing' || busy.current) return;
@@ -324,7 +324,7 @@ export default function App() {
 
     <div id="write" className="layer" inert={screen !== 'writing'}>
       <div className="w-veil" aria-hidden="true" />
-      {writing && <Writing key={writing.key} diary={writing.diary} ordinal={(data?.diaries.length ?? 0) + 1} timeLabel={tlabel[0]}
+      {writing && <Writing key={writing.key} diary={writing.diary} date={writing.date} ordinal={(data?.diaries.length ?? 0) + 1} timeLabel={tlabel[0]}
         bodyFont={prefs.bodyfont} onBodyFont={(f) => setPrefs((p) => ({ ...p, bodyfont: f }))}
         onClose={closeWriting} onChanged={reload} toast={toast}
         calm={wp.calm} onCalm={(on) => { setWp((w) => ({ ...w, calm: on })); dir.current?.calm(on); }}
@@ -356,7 +356,7 @@ export default function App() {
     if (m === 'auth') return <AuthForm mode={authMode} setMode={setAuthMode} onDone={() => { wantEnter.current = true; setMenu(null); }} />;
     if (m === 'settings') return settingsBody();
     if (!data) return <p className="card-note">{status === 'error' ? `불러오지 못했어요 · ${error}` : '불러오는 중…'}</p>;
-    if (m === 'record') return <RecordPanel diaries={data.diaries} onOpen={(d) => openWriting(d)} />;
+    if (m === 'record') return <RecordPanel diaries={data.diaries} onOpen={(d, date) => openWriting(d, date)} />;
     if (m === 'collection') return <>
       <h3>마을의 건물</h3>
       <div className="grid">
@@ -433,9 +433,9 @@ function AuthForm({ mode, setMode, onDone }: { mode: 'signup' | 'login'; setMode
   </form>;
 }
 
-function RecordPanel({ diaries, onOpen }: { diaries: Diary[]; onOpen(d: Diary | null): void }) {
+function RecordPanel({ diaries, onOpen }: { diaries: Diary[]; onOpen(d: Diary | null, date?: string): void }) {
     const [ym, setYm] = useState(() => { const d = new Date(); return [d.getFullYear(), d.getMonth()] as [number, number]; });
-    const [y, mo] = ym, first = new Date(y, mo, 1).getDay(), n = new Date(y, mo + 1, 0).getDate(), td = new Date();
+    const [y, mo] = ym, first = new Date(y, mo, 1).getDay(), n = new Date(y, mo + 1, 0).getDate(), td = today(), atNow = `${y}-${String(mo + 1).padStart(2, '0')}` >= td.slice(0, 7);
     const byDate = new Map<string, Diary[]>(); for (const d of diaries) byDate.set(d.entry_date, [...(byDate.get(d.entry_date) ?? []), d]);
     const key = (d: number) => `${y}-${String(mo + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     const acts = (d: Diary) => d.diary_activities?.map((a) => a.activity_type) ?? [];
@@ -443,11 +443,15 @@ function RecordPanel({ diaries, onOpen }: { diaries: Diary[]; onOpen(d: Diary | 
       <h3 style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <button className="btn ghost sm" aria-label="이전 달" onClick={() => setYm(mo ? [y, mo - 1] : [y - 1, 11])}>◀</button>
         {y}년 {mo + 1}월
-        <button className="btn ghost sm" aria-label="다음 달" onClick={() => setYm(mo === 11 ? [y + 1, 0] : [y, mo + 1])}>▶</button></h3>
+        <button className="btn ghost sm" aria-label="다음 달" disabled={atNow} onClick={() => setYm(mo === 11 ? [y + 1, 0] : [y, mo + 1])}>▶</button></h3>
       <div className="days">{['일', '월', '화', '수', '목', '금', '토'].map((d) => <span key={d} className="wd">{d}</span>)}
         {Array.from({ length: first }, (_, i) => <span key={`b${i}`} style={{ visibility: 'hidden' }} />)}
-        {Array.from({ length: n }, (_, i) => { const d = i + 1, es = byDate.get(key(d)), isToday = td.getFullYear() === y && td.getMonth() === mo && td.getDate() === d, a = es ? acts(es[0]) : [];
-          return <span key={d} className={isToday ? 'today' : es ? 'w' : ''} role={es ? 'button' : undefined} style={es ? { cursor: 'pointer' } : undefined} onClick={es ? () => onOpen(es[0]) : undefined}>{d}{a[0] && <i style={{ background: ACT[a[0]][1] }} />}</span>; })}
+        {Array.from({ length: n }, (_, i) => { // a written day opens its entry; an empty past day or today starts a new entry on that date; the future is closed
+          const d = i + 1, k = key(d), es = byDate.get(k), future = k > td, a = es ? acts(es[0]) : [];
+          const open = () => { if (!future) onOpen(es ? es[0] : null, es ? undefined : k); };
+          return <span key={d} className={`${k === td ? 'today' : es ? 'w' : ''}${future ? ' future' : ' pick'}`} role="button" tabIndex={future ? -1 : 0} aria-disabled={future}
+            aria-label={`${mo + 1}월 ${d}일${es ? ' 일기 보기' : future ? '' : ' 일기 쓰기'}`} title={future ? '아직 오지 않은 날이에요' : es ? '일기 보기' : '이 날의 일기 쓰기'}
+            onClick={open} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}>{d}{a[0] && <i style={{ background: ACT[a[0]][1] }} />}</span>; })}
       </div>
       <h3>최근 일기</h3>
       {diaries.length ? <div className="entries">{diaries.map((d) => (

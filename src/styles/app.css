@@ -14,3 +14,10 @@
 .w-datepick:focus-within { outline: 2px solid var(--w-accent); outline-offset: 2px; }
 .w-foot .w-count { margin-left: auto; }
 .btn:disabled, .t-item:disabled { opacity: 0.55; cursor: default; }
+/* record calendar: every day up to today can be picked; the future is closed */
+.days span.pick { cursor: pointer; }
+.days span.pick:hover, .days span.pick:focus-visible { outline: 2px solid var(--warm); outline-offset: -2px; }
+.days span.future { opacity: 0.35; cursor: default; }
+.w-datepick { display: inline-flex; align-items: center; gap: 6px; }
+.w-cal { display: inline-flex; }
+.w-cal svg { width: 18px; height: 18px; image-rendering: pixelated; }
