@@ -45,7 +45,7 @@ export function createWorld(canvas) {
   const slots = {}, bmat = W.K.mat('#ffffff', { vertexColors: true });
   for (const [id, p] of Object.entries(PLOTS)) {
     if (id === 'home') continue;
-    const slot = new THREE.Group(), g = new THREE.Group(), y = groundY(p.at[0], p.at[2]); slot.position.set(p.at[0], y, p.at[2]); g.rotation.y = 0.6; slot.add(g);
+    const slot = new THREE.Group(), g = new THREE.Group(), y = groundY(p.at[0], p.at[2]); slot.position.set(p.at[0], y, p.at[2]); slot.rotation.y = PADS[id][3]; slot.add(g); // the whole plot (sign and building) faces its path
     slots[id] = { slot, sign: g, models: {}, y };
     const add = (geo, c, x, yy, z) => { const m = new THREE.Mesh(facet(geo), toon(c)); m.position.set(x, yy, z); m.castShadow = m.receiveShadow = true; g.add(m); };
     add(new THREE.BoxGeometry(0.22, 1.6, 0.22), '#6f4c37', 0, 0.8, 0);
@@ -62,6 +62,7 @@ export function createWorld(canvas) {
   function setVillage(v) {
     W.setHomeLevel(v.homeLevel);
     for (const [code, a] of Object.entries(AREAS)) if (a.clouds) a.clouds.visible = !v.areas[code];
+    for (const [code, g] of Object.entries(W.areaProps)) g.visible = !!v.areas[code];
     for (const [id, s] of Object.entries(slots)) {
       const b = v.buildings[id] || { level: 0, unlocked: false }, lv = b.unlocked ? Math.min(3, Math.max(1, b.level)) : 0;
       s.slot.visible = !!v.areas[PLOTS[id].area]; s.sign.visible = !lv;

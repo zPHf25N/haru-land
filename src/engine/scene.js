@@ -25,17 +25,32 @@ const ORDER = ['morning', 'day', 'sunset', 'night'];
 
 /* ── shared layout ───────────────────────────────────────────────────── */
 const PONDS = [[8, 5, 4.2], [11, 8.2, 3]]; // union of two circles: irregular but analytic (the water shader uses the same)
-const PATH = [[-1.1, 2.6], [-1.2, 5], [1, 7.6], [4, 10.6], [8.5, 13], [16, 15.5], [26, 17]];
 const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
 const vnoise = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
   return (hash(xi, zi) * (1 - u) + hash(xi + 1, zi) * u) * (1 - v) + (hash(xi, zi + 1) * (1 - u) + hash(xi + 1, zi + 1) * u) * v; };
 const sstep = (a, b, t) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 const pondD = (x, z) => Math.min(...PONDS.map(([cx, cz, r]) => Math.hypot(x - cx, z - cz) - r));
-const pathD = (x, z) => { let m = Infinity; for (let i = 0; i < PATH.length - 1; i++) { const [ax, az] = PATH[i], [bx, bz] = PATH[i + 1], dx = bx - ax, dz = bz - az;
+const segD = (x, z, P) => { let m = Infinity; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az;
   const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); m = Math.min(m, Math.hypot(x - ax - t * dx, z - az - t * dz)); } return m; };
+// the plaza (in front of the house, beside the pond) counts as path: paved, flat, kept clear of props
+const pathD = (x, z) => Math.min(Math.hypot(x - PLAZA[0], z - PLAZA[1]) - PLAZA[2], ...PATHS.map((P) => segD(x, z, P)));
 const WATER_Y = -0.25;
-// HARU LAND growth plots (x, z, flat radius): library · gym · park (east_01), cafe (south_01)
-export const PADS = { library: [21, -8, 5.2], gym: [31, -3, 5.4], park: [22, 5, 6.4], cafe: [0, 22, 4.8] };
+// HARU LAND growth plots (x, z, flat radius, facing ry): library · gym · park (east_01), cafe (south_01).
+// Each building turns its entrance to the path that reaches it, fronts kept toward the camera side (+x / +z).
+export const PADS = { library: [21, -8, 5.2, -0.35], gym: [33, -1.5, 5.4, -0.6], park: [22, 5, 6.4, 0.6], cafe: [0, 22, 4.8, 1.27] };
+// entrance in the model's local frame (world units, from the Lv.3 footprint centre); the park is entered from behind, by its walk
+const DOOR = { library: [-1.26, 2.7], gym: [1.05, 2.3], park: [-0.4, -2.6], cafe: [1.9, 3.1] };
+export const door = (id) => { const [x, z, , ry] = PADS[id], [lx, lz] = DOOR[id], c = Math.cos(ry), s = Math.sin(ry); return [x + lx * c + lz * s, z - lx * s + lz * c]; };
+const PLAZA = [0.8, 6.2, 1.9];
+const J = [15.5, -1.3]; // where the east road splits
+const PATHS = [
+  [[-1.1, 2.7], [0.8, 6.2]], // front door → plaza
+  [[3, 4.8], [5.4, 1.4], [9, -0.9], [13, -1.2], J], // plaza → east road, past the pond
+  [J, [17, -3.6], door('library')],
+  [J, [21, -2], [27, -0.6], door('gym')],
+  [J, [17.6, 1.4], door('park')],
+  [[0.6, 8.8], [1.4, 12.6], [3.6, 16.2], [5.2, 19.2], door('cafe')], // plaza → south road
+];
 const padK = (x, z) => { let k = 1; for (const [px, pz, r] of Object.values(PADS)) k = Math.min(k, sstep(r, r + 3, Math.hypot(x - px, z - pz))); return k; };
 function height(x, z) {
   const far = Math.hypot(x - 3, z - 3);
@@ -82,7 +97,7 @@ function ground(K) {
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)));
   const colorAt = (x, z, h) => {
-    if (pondD(x, z) < 0.6 || h < WATER_Y + 0.15) return PAL.sand;
+    const po = pondD(x, z); if (po < 0.6 || (po < 3 && h < WATER_Y + 0.15)) return PAL.sand; // only the pond shore: low ground in the hills stays grass
     const pd = pathD(x, z);
     if (pd < 0.95) return PAL.path;
     if (pd < 1.35 && K.A) return PAL.pathEdge;
@@ -204,9 +219,36 @@ export function buildScene(style) {
     tree(K, 'pine', 14, -16, 1.2, PAL.leafTeal), tree(K, 'round', 20, -9, 1.1, PAL.leafLime), tree(K, 'pine', 23, -2, 1.0, PAL.pine),
     tree(K, 'round', -15, 13, 1.2, PAL.leafGreen), tree(K, 'pine', -11, 19, 1.0, PAL.pine), tree(K, 'round', 22, 9, 1.0, PAL.leafGreen),
   ];
-  for (const t of trees) if (padK(t.g.position.x, t.g.position.z) > 0.99) scene.add(t.g);
-  scene.add(lantern(K, lampMat, 1.8, 6.6));
-  for (const [x, z, r] of [[4.6, 3.2, 0.55], [12.8, 4.2, 0.8], [13.6, 5.2, 0.45], [-3.6, 7.5, 0.5]]) {
+  // props that belong to a growth area appear with it (clouds cover the ground, not things standing up)
+  const areaProps = { east_01: new THREE.Group(), south_01: new THREE.Group() };
+  for (const [kind, x, z, s, leaf, area] of [['round', 12, -6, 1.1, PAL.leafGreen, 'east_01'], ['pine', 28, -13, 1.2, PAL.pine, 'east_01'], ['round', 39, -7, 1.2, PAL.leafLime, 'east_01'],
+    ['pine', 30, 12, 1.1, PAL.leafTeal, 'east_01'], ['pine', -5, 15, 1.1, PAL.pine], ['round', 8.5, 13.5, 1.0, PAL.leafGreen], ['round', -8, 25, 1.2, PAL.leafLime, 'south_01'], ['pine', -3, 30, 1.1, PAL.pine, 'south_01']]) {
+    const t = tree(K, kind, x, z, s, leaf); trees.push(t); if (area) { areaProps[area].add(t.g); t.g.userData.held = true; }
+  }
+  scene.add(areaProps.east_01, areaProps.south_01);
+  for (const t of trees) if (!t.g.userData.held && padK(t.g.position.x, t.g.position.z) > 0.99) scene.add(t.g);
+  scene.add(lantern(K, lampMat, 3.4, 8.8));
+  const M = K.mat, at = (o, x, z, ry = 0) => { o.position.set(x, height(x, z), z); o.rotation.y = ry; return o; };
+  const bench = (x, z, ry, to = scene) => { const g = at(new THREE.Group(), x, z, ry); // seat faces local +z
+    add(g, K.box(1.5, 0.12, 0.5), M(PAL.timber), 0, 0.45, 0); add(g, K.box(1.5, 0.4, 0.1), M(PAL.timber), 0, 0.75, -0.24);
+    for (const dx of [-0.6, 0.6]) add(g, K.box(0.12, 0.45, 0.4), M(PAL.post), dx, 0.22, 0); to.add(g); };
+  const bed = (x, z, ry, to = scene) => { const g = at(new THREE.Group(), x, z, ry);
+    add(g, K.box(1.7, 0.22, 0.7), M(PAL.brick), 0, 0.11, 0); for (let i = 0; i < 5; i++) add(g, new THREE.BoxGeometry(0.24, 0.24, 0.24), M(PAL.flowers[i % 3]), -0.6 + i * 0.3, 0.32, (i % 2) * 0.2 - 0.1); to.add(g); };
+  const fence = ([x0, z0], [x1, z1], to = scene) => { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.9)), ry = Math.atan2(x1 - x0, z1 - z0);
+    for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; add(to, new THREE.BoxGeometry(0.12, 0.55, 0.12), M(PAL.timber), x, height(x, z) + 0.27, z); }
+    for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * (i + 0.5) / n, z = z0 + (z1 - z0) * (i + 0.5) / n, len = Math.hypot(x1 - x0, z1 - z0) / n;
+      add(to, new THREE.BoxGeometry(0.07, 0.08, len), M(PAL.timber), x, height(x, z) + 0.4, z, ry); } };
+  // plaza: two benches looking at the pond, a fence along the east road, a lamp where the road splits
+  bench(-2.3, 5.6, Math.PI / 2); bench(-0.6, 9.4, Math.PI * 0.85);
+  fence([7.8, -2.7], [12.4, -2.9]); fence([0, 13.6], [2.2, 17.2]);
+  scene.add(lantern(K, lampMat, 14.4, -3.1));
+  // at each building: a lamp on one side of the entrance, a flower bed on the other
+  for (const id of ['library', 'gym', 'park', 'cafe']) {
+    const [ex, ez] = door(id), ry = PADS[id][3], f = id === 'park' ? -1 : 1, px = Math.cos(ry) * 1.6, pz = -Math.sin(ry) * 1.6, to = areaProps[id === 'cafe' ? 'south_01' : 'east_01'];
+    to.add(lantern(K, lampMat, ex + px + Math.sin(ry) * f * 0.6, ez + pz + Math.cos(ry) * f * 0.6));
+    if (id !== 'park') bed(ex - px * 1.1 + Math.sin(ry) * 0.5, ez - pz * 1.1 + Math.cos(ry) * 0.5, ry, to); else bench(ex - px * 1.2, ez - pz * 1.2, ry + Math.PI, to);
+  }
+  for (const [x, z, r] of [[3.9, 1.2, 0.55], [12.8, 4.2, 0.8], [13.6, 5.2, 0.45], [-3.6, 7.5, 0.5], [14.2, 1.8, 0.4], [23.6, 0.6, 0.45], [3.9, 18.2, 0.4]]) {
     const rock = add(scene, K.A ? new THREE.DodecahedronGeometry(r, 0) : new THREE.SphereGeometry(r, 12, 8), K.mat(PAL.stone), x, height(x, z) + r * 0.45, z, x); rock.scale.y = 0.7;
   }
   for (let i = 0; i < 26; i++) { // sparse flowers and tufts, only along the path and the near meadow
@@ -224,7 +266,7 @@ export function buildScene(style) {
   Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 160 });
   sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05; sun.shadow.radius = K.A ? 1 : 5; sun.shadow.intensity = K.A ? 0.6 : 0.45;
   sun.target.position.set(12, 0, 6); scene.add(hemi, sun, sun.target);
-  const lamps = [[-0.3, 2.5, 2.9], [1.8, 2.5 + height(1.8, 6.6), 6.6]].map(([x, y, z]) => { const l = new THREE.PointLight('#ffb35c', 0, 11, 1.3); l.position.set(x, y, z); scene.add(l); return l; });
+  const lamps = [[-0.3, 2.5, 2.9], [3.4, 2.5 + height(3.4, 8.8), 8.8]].map(([x, y, z]) => { const l = new THREE.PointLight('#ffb35c', 0, 11, 1.3); l.position.set(x, y, z); scene.add(l); return l; });
 
   // life: smoke, fireflies
   const smokeMat = new THREE.MeshLambertMaterial({ color: '#f4f1ea', transparent: true });
@@ -281,5 +323,5 @@ export function buildScene(style) {
   if (K.A) { const done = new Set(); scene.traverse((o) => { if (!o.isMesh || o.material.isShaderMaterial || done.has(o.geometry)) return;
     const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; g.computeVertexNormals(); done.add(g); o.geometry = g; }); }
   set(1);
-  return { scene, set, tick, L, K, setHomeLevel, get homeLevel() { return homeLv; } };
+  return { scene, set, tick, L, K, setHomeLevel, areaProps, get homeLevel() { return homeLv; } };
 }
