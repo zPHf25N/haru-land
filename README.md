@@ -6,7 +6,45 @@
 
 ## 현재 상태
 
-Supabase 백엔드 초기 버전을 구현했습니다. 로그인한 사용자는 일기를 저장하고, 키워드 기반 모의 분석과 사용자 수정을 통해 마을을 성장시킬 수 있습니다. 웹 화면, 실제 AI 모델 연동과 서비스 배포는 개발 예정입니다.
+Supabase 백엔드와 React + TypeScript 웹 화면을 구현했습니다. 회원가입·로그인, 일기 작성·수정·삭제, 활동 분석과 태그 수정, 마을 성장(집 Lv.1→2, 도서관·체육관·공원·카페 Lv.1~3), 동쪽·남쪽 구역 확장, 기록·컬렉션·통계·설정 화면이 실제 Supabase 데이터로 동작합니다.
+
+> **활동 분석은 AI가 아닙니다.** 현재는 제목과 본문에서 정해진 키워드(예: 공부·독서 → 공부, 운동·헬스 → 운동, 휴식·산책 → 휴식, 친구·카페 → 사교)를 찾는 규칙 기반 분석(`haru_private.mock_analyze`)입니다. 결과가 다르면 사용자가 태그를 직접 고칠 수 있습니다. 실제 AI 모델 연동은 이후 확장 기능입니다.
+
+### 실제 Supabase 연동 검증 (2026-12-18)
+
+호스팅된 Supabase 프로젝트와 별도 테스트 계정 2개로 웹 화면을 조작하고, 같은 세션으로 DB를 조회해 화면 값과 대조했습니다.
+
+| 항목 | 결과 |
+| --- | --- |
+| 회원가입·로그인·로그아웃·새로고침 후 세션 복원 | 통과 (틀린 비밀번호 안내 포함) |
+| 일기 작성·조회·수정·삭제 | 통과 (수정 시 재분석, 삭제 시 성장 재계산) |
+| 키워드 분석·태그 수정 | 통과 (수정 태그는 `manual`로 저장) |
+| 첫 일기 후 집 Lv.2, 3일·7일 후 동쪽·남쪽 구역 해금 | 통과 |
+| 도서관 Lv.3·체육관 Lv.2·공원 Lv.1·카페 해금 | 통과 (화면 모델과 DB 레벨 일치) |
+| 기록·컬렉션·통계·설정의 값 | 통과 (DB 값과 일치) |
+| 재접속 후 마을 상태 복원 | 통과 |
+| RLS: 다른 계정의 일기 조회·수정·삭제, 프로필 변경, 직접 INSERT, 비로그인 조회 | 모두 차단 |
+| `tsc --noEmit`, `npm run build` | 통과 |
+
+## 웹 앱 실행
+
+```bash
+npm install
+cp .env.example .env.local   # Supabase Project URL과 Publishable(또는 anon) 키를 채웁니다
+npm run dev                  # http://localhost:5173
+npm run build                # 타입 검사 + dist/ 생성
+```
+
+- 브라우저에는 프로젝트 URL과 공개용 키만 들어갑니다. `service_role`·secret 키는 프론트엔드에 넣지 않습니다.
+- 성장 규칙은 DB(`haru_private.recalculate`)만 계산합니다. 화면은 `villages`·`village_areas`·`village_buildings` 행을 그대로 그립니다.
+- 디자인은 `design-prototypes/haru-ui-lab`의 하루 픽셀 v10을 그대로 옮겼습니다(`src/styles/tokens.css`, `ui.css`). 마을 엔진은 프로토타입 JS를 `src/engine/`에 복사해 성장 건물·구역 구름·시점 이동 범위를 더했습니다. 원본 프로토타입은 수정하지 않았습니다.
+- 마을 조작: 왼쪽 드래그 회전, 오른쪽 드래그·두 손가락·방향키로 열린 구역 안에서 이동, 휠 확대. 단축키 1 일기, 2 기록, 3 컬렉션, 4 통계, T 시간대, H UI 숨기기.
+
+## 배포 (Vercel + GitHub)
+
+1. Supabase 프로젝트의 SQL Editor에서 `supabase/migrations/20261124000000_initial_backend.sql`을 실행합니다(또는 `supabase db push`).
+2. Vercel에서 GitHub 저장소를 가져오고(프레임워크 Vite, 빌드 `npm run build`, 출력 `dist`), 환경 변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`를 등록합니다.
+3. Supabase Authentication → URL Configuration의 Site URL을 Vercel 주소로 바꿉니다.
 
 ## 핵심 기능
 
@@ -18,11 +56,11 @@ Supabase 백엔드 초기 버전을 구현했습니다. 로그인한 사용자�
 | 사교 | 카페 | 활동 기록일을 누적해 해금 및 성장 |
 
 - 자유 형식 일기 작성·날짜별 조회·수정·삭제
-- 모의 분석으로 활동 태그 추출 및 사용자 수정
+- 키워드 규칙으로 활동 태그 추출 및 사용자 수정
 - 기록일 기반 마을 XP, 건물 및 확장 구역 상태 저장
-- 건물과 성장 진행도를 보여 주는 마을 화면 (예정)
+- 건물 레벨과 열린 구역을 보여 주는 픽셀 아트 3D 마을 화면
 
-## MVP 범위 (예정)
+## MVP 범위
 
 1. 자유 형식으로 일기를 남기고, 분석된 활동을 확인한다.
 2. 기록에 따라 해당 건물의 경험치와 성장 상태를 갱신한다.
@@ -30,30 +68,33 @@ Supabase 백엔드 초기 버전을 구현했습니다. 로그인한 사용자�
 4. 새로 접속해도 저장한 기록과 마을 상태를 불러온다.
 5. 날짜별 지난 기록을 조회한다.
 
-완료 기준은 활동 입력 → 저장 → 건물 성장 → 재접속 후 상태 복원까지 시연하는 것입니다. 첫 버전은 규칙 기반 성장을 계획합니다. 실제 AI 모델 연동, 친구 방문, 캐릭터, 자유 배치, 감정별 분위기 및 고급 애니메이션은 이후 검토할 확장 기능입니다.
+완료 기준인 활동 입력 → 저장 → 건물 성장 → 재접속 후 상태 복원까지 실제 데이터로 동작합니다. 성장은 규칙 기반입니다. 실제 AI 모델 연동, 친구 방문, 캐릭터, 자유 배치, 감정별 분위기 및 고급 애니메이션은 이후 검토할 확장 기능입니다.
 
-## 개발 예정 기술
+## 기술
 
-| 영역 | 후보 | 상태 |
-| --- | --- | --- |
-| 웹 화면 | React, TypeScript, HTML/CSS | 예정 |
-| 데이터 저장 및 인증 | Supabase PostgreSQL, Supabase Auth | 초기 구현 |
-| 디자인 | Figma | 사용 검토 |
-| 코드 관리 | GitHub | 저장소 사용 중 |
-| 배포 | GitHub Pages 또는 Vercel 등 | 미정 |
+| 영역 | 사용 기술 |
+| --- | --- |
+| 웹 화면 | React 19, TypeScript, Vite, three.js (픽셀 아트 렌더링) |
+| 데이터 저장 및 인증 | Supabase PostgreSQL, Supabase Auth, RLS |
+| 코드 관리 | GitHub, GitHub Actions (백엔드 테스트) |
+| 배포 | Vercel |
+| 글꼴 | 둥근모꼴(퍼블릭 도메인), 갈무리·네오둥근모·고운바탕·고운돋움·마루부리(SIL OFL 1.1), 모두 CDN 로드 |
 
-웹 화면의 빌드 도구, 패키지 관리자, 표현 방식과 배포 환경은 화면 구현 단계에서 선택합니다.
-
-## 초기 디렉터리 구조
+## 디렉터리 구조
 
 ```text
 haru-land/
-├── README.md
-├── .gitignore         # Node.js 개발 산출물 및 환경 변수 제외
+├── index.html, package.json, vite.config.ts, tsconfig.json
+├── .env.example       # 브라우저용 Supabase URL·공개 키 예시 (.env.local은 커밋 제외)
 ├── docs/              # 기획·성장 규칙·학술제 준비 문서
-├── src/               # 향후 앱 소스 코드
-├── public/            # 향후 정적 리소스
-└── supabase/          # 백엔드 설정, 마이그레이션, 데이터베이스 테스트
+├── public/            # 로고, 파비콘
+├── src/
+│   ├── App.tsx        # 화면 흐름: 타이틀·마을·메뉴·카드·성장 연출
+│   ├── components/    # Focus 일기 화면, 라벨
+│   ├── lib/           # Supabase 클라이언트·RPC·데이터 로딩
+│   ├── engine/        # 마을 렌더링(three.js), 카메라 연출, 레벨별 건물 모델
+│   └── styles/        # 하루 픽셀 v10 디자인 토큰·UI
+└── supabase/          # 백엔드 마이그레이션, 데이터베이스 테스트
 ```
 
 ## 백엔드 로컬 실행
@@ -102,11 +143,11 @@ supabase test db
 
 ### 분석 어댑터와 배포
 
-현재 분석 어댑터 `haru_private.mock_analyze(text)`는 제목과 본문의 한국어·영어 키워드를 찾아 `study`, `exercise`, `rest`, `social`을 반환합니다. 분석은 별도 RPC로 호출하며 외부 서비스나 비밀 키가 필요 없습니다.
+현재 분석 어댑터 `haru_private.mock_analyze(text)`는 AI 모델이 아니라, 제목과 본문의 한국어·영어 키워드를 정규식으로 찾아 `study`, `exercise`, `rest`, `social`을 반환합니다. 분석은 별도 RPC로 호출하며 외부 서비스나 비밀 키가 필요 없습니다.
 
 실제 모델을 연동할 때는 사용자 JWT를 검증하는 서버 또는 Supabase Edge Function에서 본인 일기를 읽고, 모델 결과를 허용된 태그로 검증한 뒤 해당 일기의 버전을 확인하며 저장합니다. 모델 출처를 구분하려면 DB에 서버 전용 저장 경로와 출처 값을 추가합니다. AI API 키와 Supabase 서비스 역할 키는 서버 환경 변수에 보관합니다. 브라우저에서는 프로젝트 URL, 공개용 키, 로그인 세션을 사용합니다.
 
-호스팅 연결 정보가 준비되면 `supabase link --project-ref <project-ref>`, `supabase db push --remote --dry-run`으로 대상과 적용 내용을 확인한 뒤 `supabase db push --remote`로 적용합니다. 이 초기 구현은 호스팅된 Supabase에 배포되지 않았습니다.
+호스팅 연결 정보가 준비되면 `supabase link --project-ref <project-ref>`, `supabase db push --remote --dry-run`으로 대상과 적용 내용을 확인한 뒤 `supabase db push --remote`로 적용합니다. 
 
 ## 개발 일정 (계획)
 
@@ -130,5 +171,5 @@ HARU LAND는 일상 기록과 게임의 성장 보상을 연결하는 개인 제
 ## 개발 메모
 
 - 실제 개인 활동 기록이나 비밀 키를 저장소에 올리지 않습니다.
-- 환경 변수 파일은 제외하고 필요한 항목만 예제 파일로 안내할 예정입니다.
+- 환경 변수 파일(`.env.local`)은 커밋하지 않고, 필요한 항목은 `.env.example`로 안내합니다.
 - 라이선스는 아직 정하지 않았습니다.
