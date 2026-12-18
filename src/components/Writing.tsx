@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { ACTIVITIES, ApiError, analyzeDiary, createDiary, deleteDiary, fetchDiary, setActivities, today, updateDiary, type Activity, type Diary } from '../lib/api';
 import { ACT } from './labels';
+import { icon } from '../engine/pixel.js';
+
+const CAL = icon('record', 18); // the pixel calendar from the toolbar, so the date reads as something you can change
 
 const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const fmt = (iso: string) => { const [y, m, d] = iso.split('-').map(Number), dt = new Date(y, m - 1, d); return `${String(m).padStart(2, '0')}.${String(d).padStart(2, '0')} ${DOW[dt.getDay()]}`; };
 type Phase = 'edit' | 'saving' | 'analyzing' | 'result' | 'analyze-failed' | 'deleting';
 
 interface Props {
-  diary: Diary | null; ordinal: number; timeLabel: string; bodyFont: string;
+  diary: Diary | null; date?: string; ordinal: number; timeLabel: string; bodyFont: string;
   onBodyFont(f: string): void; onClose(saved: boolean, message?: string): void; onChanged(): Promise<unknown>; toast(m: string): void;
   calm: boolean; onCalm(on: boolean): void; dim: number; op: number; onDim(n: number): void; onOp(n: number): void;
 }
@@ -16,7 +19,7 @@ interface Props {
 // retry reuses its id (update / analyze only), so a failed analysis never loses the entry or creates a second one.
 export default function Writing(p: Props) {
   const [saved, setSaved] = useState<Diary | null>(p.diary);
-  const [date, setDate] = useState(p.diary?.entry_date ?? today());
+  const [date, setDate] = useState(p.diary?.entry_date ?? p.date ?? today());
   const [title, setTitle] = useState(p.diary?.title ?? '');
   const [body, setBody] = useState(p.diary?.content ?? '');
   const [acts, setActs] = useState<Activity[]>(p.diary?.diary_activities?.map((a) => a.activity_type) ?? []);
@@ -40,6 +43,7 @@ export default function Writing(p: Props) {
   async function save() {
     if (busy) return;
     if (!body.trim()) { bodyRef.current?.focus(); p.toast('한 줄이라도 적어 주세요'); return; }
+    if (date > today()) { p.toast('아직 오지 않은 날에는 쓸 수 없어요'); return; }
     setErr(''); setArmed(''); setPhase('saving');
     let d = saved;
     try {
@@ -114,7 +118,7 @@ export default function Writing(p: Props) {
       </div>
       <header className="w-head">
         <p className="w-date">
-          <label className="w-num w-datepick" title="날짜 바꾸기">{fmt(date)}<input type="date" value={date} max={today()} required disabled={!editing || busy} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="날짜" /></label>
+          <label className="w-num w-datepick" title="날짜 바꾸기"><span className="w-cal" aria-hidden="true" dangerouslySetInnerHTML={{ __html: CAL }} />{fmt(date)}<input type="date" value={date} max={today()} required disabled={!editing || busy} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="날짜" /></label>
           <span>{saved ? '간직한 일기' : `${p.ordinal}번째 일기`}</span><span>{p.timeLabel}</span>
         </p>
         <input className="w-title" type="text" maxLength={100} placeholder="오늘의 제목" aria-label="제목" autoComplete="off" value={title} readOnly={!editing} onChange={(e) => setTitle(e.target.value)} />
