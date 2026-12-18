@@ -1,0 +1,221 @@
+/* HARU LAND UI design tokens.
+   Colours are taken from the village itself (scene.js PAL/TIME): grass #a9c47c · olive #94b06c · leaf #72a05c · pine #4a7f6b ·
+   timber #6f4c37 · door #8c5c3e · roof #c4704f · path #dcc296 · wall #f0e3c6 · lamp #ffb35c · night fog #262a52.
+   One table per UI direction × tone. Components only ever read these variables. */
+
+:root {
+  /* activity colours (shared) */
+  --study: #7fb88f; --exercise: #e7a06a; --rest: #86bfd8; --social: #e6a2b6;
+  /* motion */
+  --ease: cubic-bezier(0.65, 0, 0.35, 1); --out: cubic-bezier(0.22, 1, 0.36, 1); --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --t-fast: 0.14s; --t-med: 0.32s; --t-slow: 0.6s;
+  /* spacing scale (4px grid) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  /* fonts (lab switches these) */
+  --f-pretendard: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  --f-suit: 'SUIT Variable', SUIT, system-ui, sans-serif;
+  --f-nanum: 'NanumSquareRound', system-ui, sans-serif;
+  --f-galmuri: 'Galmuri11', monospace;
+  --f-galmuri14: 'Galmuri14', 'Galmuri11', monospace;
+  --f-dgm: 'DungGeunMo', 'NeoDunggeunmo', monospace;
+  --f-neodgm: 'NeoDunggeunmo', monospace;
+  --f-gowun: 'Gowun Batang', serif;
+  --f-dodum: 'Gowun Dodum', sans-serif;
+  --f-maru: 'MaruBuri', serif;
+  --font-ui: var(--f-pretendard); --font-body: var(--f-pretendard); --font-title: var(--f-pretendard);
+  --font-px: var(--f-galmuri); /* numbers, keys, logo */
+}
+body[data-uifont="pretendard"] { --font-ui: var(--f-pretendard); }
+body[data-uifont="suit"] { --font-ui: var(--f-suit); }
+body[data-uifont="nanum"] { --font-ui: var(--f-nanum); }
+body[data-uifont="galmuri"] { --font-ui: var(--f-galmuri); }
+body[data-uifont="galmuri14"] { --font-ui: var(--f-galmuri14); --ui-px: 15px; --ui-w: 400; }
+body[data-uifont="galmuri11b"] { --font-ui: var(--f-galmuri); --ui-px: 12px; --ui-w: 700; }
+body[data-uifont="dgm"] { --font-ui: var(--f-dgm); --ui-px: 16px; --ui-w: 400; }
+body[data-uifont="neodgm"] { --font-ui: var(--f-neodgm); --ui-px: 16px; --ui-w: 400; }
+/* body text: size and leading tuned per face so a long entry reads comfortably */
+body[data-bodyfont="pretendard"] { --font-body: var(--f-pretendard); --font-title: var(--f-pretendard); --body-size: 17px; --body-lh: 1.85; --body-ls: -0.005em; --title-w: 600; }
+body[data-bodyfont="suit"] { --font-body: var(--f-suit); --font-title: var(--f-suit); --body-size: 17px; --body-lh: 1.85; --body-ls: 0; --title-w: 700; }
+body[data-bodyfont="nanum"] { --font-body: var(--f-nanum); --font-title: 'NanumSquareRoundB', var(--f-nanum); --body-size: 17px; --body-lh: 1.95; --body-ls: 0; --title-w: 400; }
+body[data-bodyfont="galmuri"] { --font-body: var(--f-galmuri14); --font-title: var(--f-galmuri); --body-size: 15px; --body-lh: 2.0; --body-ls: 0; --title-w: 700; }
+body[data-bodyfont="dodum"] { --font-body: var(--f-dodum); --font-title: var(--f-dodum); --body-size: 17.5px; --body-lh: 2.0; --body-ls: 0; --title-w: 400; }
+body[data-bodyfont="maru"] { --font-body: var(--f-maru); --font-title: 'MaruBuriSemiBold', var(--f-maru); --body-size: 17.5px; --body-lh: 2.0; --body-ls: 0; --title-w: 400; }
+body[data-bodyfont="gowun"] { --font-body: var(--f-gowun); --font-title: var(--f-gowun); --body-size: 18px; --body-lh: 2.0; --body-ls: 0; --title-w: 400; }
+
+/* ── A · Soft Pixel — pixel-stepped corners, warm timber line, hard 3px drop, light top / shade bottom bevel ── */
+body[data-ui="soft"] {
+  --bg: #f7f0dc; --bg-2: #ebe0c2; --bg-hover: #fffaeb; --bg-sunk: #e3d6b4;
+  --text: #3d3125; --text-soft: #7a6a55; --text-on-accent: #fff8e8;
+  --line: #6f4c37; --line-soft: #6f4c3733; --hi: #fffbf0; --shade: #e2d1aa;
+  --shadow: #4b33224d; --drop: 3px; --elev: none;
+  --accent: #c4704f; --accent-hi: #d98763; --accent-shade: #a95d42;
+  --sel: #a9c47c; --sel-text: #2f3a1f; --focus: #c4704f;
+  --radius: 0; --pad: 12px; --gap: 8px; --press: 2px; --slot: 52px;
+  --veil: #f7f0dccc; --fade: #f3e3c0;
+}
+body[data-ui="soft"][data-tone="night"] {
+  --bg: #2a4847; --bg-2: #22403f; --bg-hover: #345654; --bg-sunk: #1c3433;
+  --text: #f6ecd2; --text-soft: #b9c7b4; --text-on-accent: #2d2214;
+  --line: #11252a; --line-soft: #f6ecd226; --hi: #3d625e; --shade: #1f3b3a;
+  --shadow: #05101466;
+  --accent: #f2b45c; --accent-hi: #ffc879; --accent-shade: #c98c3c;
+  --sel: #5f8a6e; --sel-text: #f6ecd2; --focus: #f2b45c;
+  --veil: #1c3433d9; --fade: #2a2a3c;
+}
+
+/* ── B · Organic Game UI — sage/olive/cream, soft radii, one toolbar, natural blurred shadow ── */
+body[data-ui="organic"] {
+  --bg: #f4efdc; --bg-2: #e5e8cb; --bg-hover: #fbf8ec; --bg-sunk: #dfe3c2;
+  --text: #39402b; --text-soft: #6f7356; --text-on-accent: #fbf7e6;
+  --line: #6f8a4533; --line-soft: #6f8a4524; --hi: #ffffffa6; --shade: transparent;
+  --shadow: #3c461f38; --drop: 0px; --elev: 0 10px 24px -6px var(--shadow), 0 2px 4px #3c461f1f;
+  --accent: #6f8a45; --accent-hi: #7f9c52; --accent-shade: #5b7337;
+  --sel: #cfdca8; --sel-text: #33401f; --focus: #6f8a45;
+  --radius: 16px; --pad: 14px; --gap: 6px; --press: 1px; --slot: 48px;
+  --veil: #f4efdcc7; --fade: #eef0d8;
+}
+body[data-ui="organic"][data-tone="night"] {
+  --bg: #1f3b3d; --bg-2: #284a49; --bg-hover: #2b4e4e; --bg-sunk: #183133;
+  --text: #f3ead2; --text-soft: #a9bba8; --text-on-accent: #2a2014;
+  --line: #f3ead21f; --line-soft: #f3ead214; --hi: #ffffff14;
+  --shadow: #02090c80;
+  --accent: #e9b866; --accent-hi: #f5c97c; --accent-shade: #c4954a;
+  --sel: #3f6655; --sel-text: #f3ead2; --focus: #e9b866;
+  --veil: #183133d1; --fade: #1d2c33;
+}
+
+/* ── C · Minimal Game HUD — no frames; text on the world with a soft halo; translucent pills only where needed ── */
+body[data-ui="minimal"] {
+  --bg: #fbf7ead9; --bg-2: #f1ecdccc; --bg-hover: #fffdf5f2; --bg-sunk: #e9e3cfcc;
+  --text: #2c3524; --text-soft: #5d6650; --text-on-accent: #fbf7ea;
+  --line: transparent; --line-soft: #2c35241f; --hi: transparent; --shade: transparent;
+  --shadow: #1f2a1a33; --drop: 0px; --elev: 0 4px 14px -4px var(--shadow);
+  --halo: 0 0 6px #fbf7eacc, 0 0 2px #fbf7eaff;
+  --accent: #4a7f6b; --accent-hi: #56917a; --accent-shade: #3d6b59;
+  --sel: #2c3524; --sel-text: #fbf7ea; --focus: #4a7f6b;
+  --radius: 999px; --pad: 14px; --gap: 4px; --press: 1px; --slot: 44px;
+  --veil: #f7f3e4b8; --fade: #f7f3e4; --panel: #fbf7eaf2;
+}
+body[data-ui="minimal"][data-tone="night"] {
+  --bg: #15292dd1; --bg-2: #1d3539c7; --bg-hover: #23403ff0; --bg-sunk: #102225cc;
+  --text: #f4ead0; --text-soft: #b5c2ad; --text-on-accent: #241b10;
+  --line-soft: #f4ead21f; --shadow: #00000059;
+  --halo: 0 0 8px #0b1a1dcc, 0 0 2px #0b1a1d;
+  --accent: #f2b45c; --accent-hi: #ffc879; --accent-shade: #c98c3c;
+  --sel: #f4ead0; --sel-text: #15292d; --focus: #f2b45c;
+  --veil: #12252ac2; --fade: #1d2c33; --panel: #15292df2;
+}
+
+/* ════ Final-round directions: one pixel-frame kit (body[data-kit]) with three material sets ════
+   Shared: 2px line, pixel-rounded corners (8/4/2 steps — neither square nor app-round), top light / bottom shade bevel,
+   hard ledge + soft natural shadow, recessed item slots for icons. Kit-only tokens: --ledge, --orn, --wood*, --tex. */
+
+/* ── A · Fairy Tale — storybook cream, soft brown line, gold double rule, rosy terracotta + sage ── */
+body[data-ui="fairy"] {
+  --bg: #fbf4df; --bg-2: #f3e8c8; --bg-hover: #fffbef; --bg-sunk: #ece0bf;
+  --text: #4a3a2e; --text-soft: #86735d; --text-on-accent: #fff8ea;
+  --line: #7d5e4a; --line-soft: #7d5e4a2e; --hi: #fffdf6; --shade: #e8d6ae;
+  --shadow: #4a352533; --ledge: #7d5e4a59; --drop: 2px; --elev: none; --orn: #e2c27f;
+  --accent: #d07a5c; --accent-hi: #e08f70; --accent-shade: #b06248;
+  --sel: #c5d99a; --sel-text: #3a4a22; --focus: #d07a5c;
+  --radius: 6px; --pad: 14px; --gap: 6px; --press: 2px; --slot: 50px;
+  --veil: #fbf4dccc; --fade: #f6ead0;
+}
+body[data-ui="fairy"][data-tone="night"] {
+  --bg: #263f45; --bg-2: #20373c; --bg-hover: #2f4b51; --bg-sunk: #1a3035;
+  --text: #f6ead0; --text-soft: #bccab6; --text-on-accent: #2c2114;
+  --line: #0f2227; --line-soft: #f6ead21f; --hi: #36565b; --shade: #1d3539;
+  --shadow: #04101466; --ledge: #04101480; --orn: #8a7550;
+  --accent: #f0b25e; --accent-hi: #ffc677; --accent-shade: #c98c3c;
+  --sel: #557f66; --sel-text: #f6ead0; --focus: #f0b25e;
+  --veil: #1a3035d9; --fade: #24303a;
+}
+
+/* ── B · Cottage RPG — parchment inside a timber frame, terracotta buttons; parchment stays lamp-lit at night ── */
+body[data-ui="cottage"] {
+  --bg: #f3e2bd; --bg-2: #ead6a8; --bg-hover: #f9ecce; --bg-sunk: #e3cd9c;
+  --text: #3e2c1e; --text-soft: #7a6046; --text-on-accent: #fff4dc;
+  --line: #3e2a1c; --line-soft: #5b3f2a33; --hi: #fbf0d4; --shade: #dcc38f;
+  --shadow: #2b1d1452; --ledge: #2b1d1473; --drop: 3px; --elev: none;
+  --wood: #8c5c3e; --wood-hi: #a8744f; --wood-line: #5e3d28;
+  --tex: repeating-linear-gradient(0deg, #7a604610 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, #7a604608 0 1px, transparent 1px 7px);
+  --accent: #c4704f; --accent-hi: #d6845f; --accent-shade: #9f573c;
+  --sel: #a9c47c; --sel-text: #2f3a1f; --focus: #c4704f;
+  --radius: 4px; --pad: 16px; --gap: 6px; --press: 2px; --slot: 50px;
+  --veil: #f3e2bdcc; --fade: #f0dcb0;
+}
+body[data-ui="cottage"][data-tone="night"] {
+  --bg: #e7cf9f; --bg-2: #dcc28e; --bg-hover: #f0dcb2; --bg-sunk: #d4b780; --shade: #cfb27a; --hi: #f4e2bb;
+  --line: #1b1410; --shadow: #050c1073; --ledge: #050c10a6;
+  --wood: #6a452e; --wood-hi: #80573a; --wood-line: #3e2a1c;
+  --sel: #8fae6a; --veil: #1c3433d9; --fade: #2a2a3c;
+}
+
+/* ── C · Cozy Village — bright clean panels, dark olive outline, compact HUD with visible labels ── */
+body[data-ui="cozy"] {
+  --bg: #fffaf0; --bg-2: #f4eedc; --bg-hover: #ffffff; --bg-sunk: #eee6d0;
+  --text: #2f3a2a; --text-soft: #6b7560; --text-on-accent: #fffaf0;
+  --line: #3d4a35; --line-soft: #3d4a3526; --hi: #ffffff; --shade: #e6dcc2;
+  --shadow: #2f3a2a33; --ledge: #3d4a35; --drop: 3px; --elev: none;
+  --accent: #6f8a45; --accent-hi: #7f9c52; --accent-shade: #56703a;
+  --sel: #dfe9c2; --sel-text: #2f3a1f; --focus: #6f8a45;
+  --radius: 6px; --pad: 12px; --gap: 4px; --press: 3px; --slot: 46px;
+  --veil: #fffaf0cc; --fade: #f7f3e4;
+}
+body[data-ui="cozy"][data-tone="night"] {
+  --bg: #22393d; --bg-2: #1c3236; --bg-hover: #2b4649; --bg-sunk: #172b2f;
+  --text: #f4ead0; --text-soft: #b3c2ac; --text-on-accent: #22190e;
+  --line: #5f8a6e; --line-soft: #f4ead21f; --hi: #33504f; --shade: #1a3033;
+  --shadow: #00000066; --ledge: #0a1719; /* calm-green outline so the frame still reads against the night scene */
+  --accent: #f0b25e; --accent-hi: #ffc677; --accent-shade: #c98c3c;
+  --sel: #3f6655; --sel-text: #f4ead0; --focus: #f0b25e;
+  --veil: #172b2fd9; --fade: #1d2c33;
+}
+
+/* ════ FINAL · Calm — warm ivory + muted sage; no frames, no textures; one soft shadow; the village and icons carry the pixel art ════ */
+body[data-ui="calm"] {
+  --bg: #faf6ecf2; --bg-2: #f1ece0; --bg-hover: #f3efe3; --bg-sunk: #efe9db;
+  --text: #33382c; --text-soft: #737a68; --text-on-accent: #fbf8f0;
+  --line: #3a42301a; --line-soft: #3a423014; --hi: transparent; --shade: transparent;
+  --shadow: #2c33242e; --drop: 0px; --elev: 0 8px 24px -10px var(--shadow);
+  --accent: #7d9470; --accent-hi: #889f7b; --accent-shade: #6a8060;
+  --sel: #e3e9d6; --sel-text: #33402a; --focus: #7d9470;
+  --radius: 14px; --pad: 14px; --gap: 2px; --press: 1px; --slot: 46px;
+  --veil: #f6f1e5cc; --fade: #f3eee2;
+}
+body[data-ui="calm"][data-tone="night"] {
+  --bg: #1e3234f0; --bg-2: #243a3c; --bg-hover: #29403f; --bg-sunk: #1a2c2e;
+  --text: #f1eadb; --text-soft: #a9b6a7; --text-on-accent: #1c2a22;
+  --line: #f1eadb1a; --line-soft: #f1eadb12;
+  --shadow: #0006; --elev: 0 8px 24px -10px var(--shadow);
+  --accent: #a3b996; --accent-hi: #b1c6a4; --accent-shade: #8fa682;
+  --sel: #2f4844; --sel-text: #f1eadb; --focus: #e9bf7a;
+  --veil: #142527cc; --fade: #1d2c33;
+}
+
+/* ════ FINAL · HARU Pixel — Fields of Mistria (soft cream panels, plum-brown pixel outline, warm peach/sage accents) ~70 %
+   + Potion Permit (tidy, evenly spaced hotbar and lists, one hard 2px ledge) ~30 %.
+   One 2px pixel unit everywhere: 2px outline, 2px corner notch, 2px top light, 2px ledge. No double frames, no textures, no soft shadows. ════ */
+body[data-ui="haru"] {
+  --bg: #f6e6c6; --fill: var(--bg); --btn: #fffaee; --btn-hover: #ffffff; --bg-2: #efdcb7; --bg-hover: #fbf0da; --bg-sunk: #e6cfa4;
+  --text: #2f1c16; --text-soft: #6b4c3e; --text-on-accent: #fffaee;
+  --line: #3d2519; --line-soft: #3d251940; --hi: #fffdf6b3; --shade: #e2c99999;
+  --shadow: transparent; --drop: 2px; --btn-drop: 2px; --ledge: #3d251940; --btn-ledge: #3d25198c; --press: 2px; --lw: 2px;
+  --accent: #6b8236; --accent-hi: #7e9745; --accent-shade: #526628;
+  --warm: #ef9a6b; --sel: #f8dcb0; --sel-text: #4a3029; --focus: #ef9a6b;
+  --radius: 0px; --pad: 14px; --gap: 4px; --slot: 48px;
+  --veil: #f6ead2cc; --fade: #f3e6cc;
+  --clip-ro: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px));
+  --clip-ri: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
+}
+body[data-ui="haru"][data-tone="night"] {
+  --bg: #2a2f48; --fill: var(--bg); --btn: #414a6c; --btn-hover: #4b5579; --bg-2: #363d5a; --bg-hover: #3a4262; --bg-sunk: #22263b;
+  --text: #fff6e4; --text-soft: #c9c3d6; --btn-ledge: #07080f99; --text-on-accent: #2b2116;
+  --line: #0d0f1a; --line-soft: #f7ecd626; --hi: #47507066; --shade: #252a40aa;
+  --ledge: #0a0c1659;
+  --accent: #f0bd6e; --accent-hi: #f6cc86; --accent-shade: #cf9a4f;
+  --warm: #f0bd6e; --sel: #474f6e; --sel-text: #f7ecd6; --focus: #f0bd6e;
+  --veil: #1a1f33cc; --fade: #21263a;
+}
+
+@font-face { font-family: 'DungGeunMo'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff'); font-weight: 400; font-display: swap; } /* 둥근모꼴: public domain (Kim Jungtae, 1990s) */
