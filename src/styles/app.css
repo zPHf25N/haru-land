@@ -1,0 +1,16 @@
+/* Service-only pieces the UI lab never needed (forms, errors, analysis row, date pick), drawn with the HARU Pixel v10 tokens. */
+.field { display: grid; gap: 4px; margin-bottom: 10px; font-size: 13px; }
+.field > span { color: var(--text-soft); }
+.field input { width: 100%; padding: 9px 10px; background: var(--bg-2); color: var(--text); border: 0; outline: none; border-radius: 0;
+  box-shadow: inset 0 0 0 2px var(--line-soft); clip-path: var(--clip-ri); }
+.field input:focus-visible { box-shadow: inset 0 0 0 2px var(--warm); }
+.w-err { margin-top: 8px; font-size: 13px; line-height: 1.5; color: #a8432f; }
+[data-tone="night"] .menu .w-err { color: #f2a48c; }
+.w-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0 2px; border-top: 1px solid var(--w-rule); font: 400 14px/1.5 var(--font-ui); color: var(--w-soft); }
+.w-result .seg .pip { margin-right: 4px; }
+.w-sheet .w-err { color: #a8432f; font-family: var(--font-ui); }
+.w-datepick { position: relative; cursor: pointer; }
+.w-datepick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.w-datepick:focus-within { outline: 2px solid var(--w-accent); outline-offset: 2px; }
+.w-foot .w-count { margin-left: auto; }
+.btn:disabled, .t-item:disabled { opacity: 0.55; cursor: default; }
